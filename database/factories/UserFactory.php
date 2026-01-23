@@ -2,43 +2,82 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
-/**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
- */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
+    protected $model = User::class;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'name'     => $this->faker->name,
+            'email'    => $this->faker->unique()->safeEmail,
+            'password' => Hash::make('password'),
+            'store_id' => Store::factory(),
+            'role_id'  => null,
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * BASE ROLE HANDLER
      */
-    public function unverified(): static
+    protected function assignRole(User $user, string $roleName): void
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+        $role = Role::firstOrCreate(['name' => $roleName]);
+
+        $user->update([
+            'role_id' => $role->id,
         ]);
+
+        $user->syncRoles([$roleName]);
+    }
+
+    /**
+     * KASIR
+     */
+    public function kasir()
+    {
+        return $this->afterCreating(function (User $user) {
+            $this->assignRole($user, 'kasir');
+        });
+    }
+
+    /**
+     * ADMIN
+     */
+    public function admin()
+    {
+        return $this->afterCreating(function (User $user) {
+            $this->assignRole($user, 'admin');
+        });
+    }
+
+    /**
+     * SUPER ADMIN
+     */
+    public function superAdmin()
+    {
+        return $this->afterCreating(function (User $user) {
+            $this->assignRole($user, 'super_admin');
+        });
+    }
+
+    /**
+     * CREATE ALL ROLES (helper)
+     */
+    public static function createAllRoles(): array
+    {
+        $store = Store::factory()->create();
+
+        return [
+            'kasir' => self::new()->kasir()->create(['store_id' => $store->id]),
+            'admin' => self::new()->admin()->create(['store_id' => $store->id]),
+            'super_admin' => self::new()->superAdmin()->create(['store_id' => $store->id]),
+        ];
     }
 }
