@@ -44,9 +44,14 @@ class LevelController extends Controller
         }
     }
 
-    public function show(Level $level)
+    public function show($level)
     {
-        return response()->json($level);
+        $level = Level::where('id',$level)->first();
+        if($level){
+            return response()->json($level);
+        }
+        return response()->json(['message'=>'Level not found']);
+        
     }
 
     public function update(Request $request, Level $level)
@@ -77,9 +82,13 @@ class LevelController extends Controller
         }
     }
 
-    public function destroy(Level $level)
+    public function destroy($level)
     {
-        $level->delete();
-        return response()->json(['message' => 'Level deleted']);
+        $level = Level::where('id',$level)->delete();
+        if($level){
+            return response()->json(['message'=>'Level deleted']);
+        }
+        return response()->json(['message'=>'Level delete failed']);
+        
     }
 }

@@ -13,12 +13,18 @@ return new class extends Migration
     {
         Schema::create('sale_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('sale_id')->constrained();
-            $table->foreignId('product_id')->constrained();
+            $table->foreignId('sale_id')
+                ->constrained()
+                ->cascadeOnDelete();
+            $table->foreignId('product_id')
+                ->constrained()
+                ->cascadeOnDelete();
             $table->integer('qty');
-            $table->decimal('price',12,2);
+            $table->integer('price');
+            $table->integer('subtotal');
             $table->timestamps();
         });
+
     }
 
     /**

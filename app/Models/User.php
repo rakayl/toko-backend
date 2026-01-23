@@ -14,11 +14,7 @@ class User extends Authenticatable
 {
     use HasRoles, HasApiTokens, HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    protected $guard_name = 'api';
     protected $fillable = [
         'name','email','password','role_id','store_id'
     ];

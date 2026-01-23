@@ -11,13 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('sales', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('store_id')->constrained();
-            $table->foreignId('user_id')->constrained();
-            $table->decimal('total',14,2);
-            $table->timestamps();
+        Schema::table('sales', function (Blueprint $table) {
+            $table->string('sale_number')->unique()->after('id');
         });
+
     }
 
     /**
@@ -25,6 +22,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('sales');
+         Schema::table('sales', function (Blueprint $table) {
+            $table->dropColumn('sale_number');
+        });
     }
 };

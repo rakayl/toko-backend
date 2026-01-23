@@ -16,7 +16,7 @@ class StoreController extends Controller
     public function index(Request $request)
     {
         return Store::with(['level'])->when($request->search, function ($q) use ($request) {
-            $q->where('name', 'like', "%{$request->search}%")->orWhereHas('level', function ($q2) use ($request) {
+                $q->where('name', 'like', "%{$request->search}%")->orWhereHas('level', function ($q2) use ($request) {
                 $q2->where('name', 'like', "%{$request->search}%");
             });
         })->paginate(10);
@@ -43,21 +43,23 @@ class StoreController extends Controller
             $adminRole = Role::where('name','admin')->first();
             $kasirRole = Role::where('name','kasir')->first();
 
-            User::create([
+            $admin = User::create([
                 'name'     => 'Admin '.$store->name,
                 'email'    => 'admin_'.$store->id.'@toko.com',
                 'password' => Hash::make('password'),
                 'role_id'  => $adminRole->id,
                 'store_id' => $store->id
             ]);
-
-            User::create([
+            
+            $admin->assignRole($adminRole->name);
+            $kasir = User::create([
                 'name'     => 'Kasir '.$store->name,
                 'email'    => 'kasir_'.$store->id.'@toko.com',
                 'password' => Hash::make('password'),
                 'role_id'  => $kasirRole->id,
                 'store_id' => $store->id
             ]);
+            $kasir->assignRole($kasirRole->name);
             DB::commit();
             return response()->json($store, 201);
         } catch (Exception $exc) {
