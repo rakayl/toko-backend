@@ -13,11 +13,18 @@ class AuthController extends Controller
 {
     public function login(Request $request)
     {
-        $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required'
+        
+        $validator = Validator::make($request->all(), [
+            'email'    => 'required|email|exists:users,email',
+            'password' => 'required',
         ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
         $user = User::with(['role','store'])
             ->where('email', $request->email)
             ->firstOrFail();
@@ -51,7 +58,7 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        return $request->user()->load('role','store');
+        return $request->user()->load('role','role.permissions','store');
     }
 
     public function logout(Request $request)
@@ -81,7 +88,7 @@ class AuthController extends Controller
             $data = $validator->validated();
 
             if (!empty($data['password'])) {
-                $user->password = bcrypt('password');
+                $user->password = bcrypt($data['password']);
             }
             if (isset($data['name'])) $user->name = $data['name'];
             if (isset($data['email'])) $user->email = $data['email'];

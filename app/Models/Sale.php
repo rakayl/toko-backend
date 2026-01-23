@@ -10,25 +10,27 @@ class Sale extends Model
     use HasFactory;
 
     protected $fillable = [
-        'store_id',
+        'sale_number',
+        'payment_id',
         'user_id',
-        'total',
+        'store_id',
+        'total_amount',
     ];
-
-    /* ================= RELATIONS ================= */
-
     public function store()
     {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(User::class, 'store_id');
     }
-
     public function cashier()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-
     public function items()
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function payment()
+    {
+        return $this->belongsTo(Payment::class);
     }
 }

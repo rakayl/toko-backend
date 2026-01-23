@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -44,10 +45,15 @@ class UserController extends Controller
 
         return response()->json($users);
     }
-    public function show($id)
+    public function show($user)
     {
-        $user = User::findOrFail($id);
+        $user = User::findOrFail($user);
+        if($user){
         return response()->json($user->load(['role','store','store.level']));
+        }
+         return response()->json([
+                'message'=>'Data not found'
+            ],404);
     }
 
     public function update(Request $request, User $user)
@@ -66,26 +72,45 @@ class UserController extends Controller
                 'errors'=>$validator->errors()
             ],422);
         }
+        
+        DB::beginTransaction();
+        try {
+            
+            $data = $validator->validated();
+        if (isset($data['role_id'])) {
+                $role = Role::where('id',$data['role_id'])->first();
+                if($role){
+                    $user->syncRoles([$data['role']]);
+                }else{
+                     return response()->json([
+                            'message'=>'Role is not valid'
+                        ],422);
+                }
+            }
+            if (isset($data['name'])) $user->name = $data['name'];
+            if (isset($data['email'])) $user->email = $data['email'];
+            if (isset($data['store_id'])) $user->store_id = $data['store_id'];
+            if (!empty($data['password'])) $user->password = $data['password'];
 
-        $data = $validator->validated();
-
-        if (isset($data['name'])) $user->name = $data['name'];
-        if (isset($data['email'])) $user->email = $data['email'];
-        if (isset($data['store_id'])) $user->store_id = $data['store_id'];
-        if (!empty($data['password'])) $user->password = $data['password'];
-
-        $user->save();
-
-        if (isset($data['role'])) {
-            $user->syncRoles([$data['role']]);
+            $user->save();
+            DB::commit();
+            return response()->json($user->load(['roles','store']));
+        } catch (Exception $exc) {
+            DB::rollBack();
+            return response()->json([
+                    'message' => 'Error',
+                    'errors' => $exc->getMessage() 
+            ], 500);
         }
-
-        return response()->json($user->load(['role','store','store.level']));
+       
     }
 
-    public function destroy(Request $request, User $user)
+    public function destroy($user)
     {
-        $user->delete();
-        return response()->json(['message'=>'User deleted']);
+        $user = User::where('id',$user)->delete();
+        if($user){
+            return response()->json(['message'=>'User deleted']);
+        }
+        return response()->json(['message'=>'User delete failed']);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class ProductController extends Controller
 {
@@ -49,17 +50,26 @@ class ProductController extends Controller
         }
     }
 
-    public function show(Product $product)
+    public function show($product)
     {
-        return $product;
+        $product = Product::where('id',$product)->first();
+        if($product){
+            return response()->json($product);
+        }
+        return response()->json(['message'=>'Product not found']);
     }
 
-    public function update(Request $request, Product $product)
+    public function update(Request $request, $product)
     {
+        $product = Product::where('id',$product)->first();
+        if (!$product) {
+            return response()->json([
+                'message' => 'Product Not Found',
+            ], 404);
+        }
         if ($product->store_id !== $request->user()->store_id) {
             return response()->json([
-                'message' => 'Validation error',
-                'errors' => "Store Not Found"
+                'message' => 'Error',
             ], 422);
         }
         
@@ -76,7 +86,6 @@ class ProductController extends Controller
         }
         DB::beginTransaction();
         try {
-           
             $product->update($request->only('name','price'));
             DB::commit();
             return response()->json($product, 201);
@@ -89,15 +98,23 @@ class ProductController extends Controller
         }
     }
 
-    public function destroy(Product $product)
+    public function destroy(Request $request,$product)
     {
+        $product = Product::where('id',$product)->first();
+        if (!$product) {
+            return response()->json([
+                'message' => 'Product Not Found',
+            ], 404);
+        }
         if ($product->store_id !== $request->user()->store_id) {
             return response()->json([
-                'message' => 'Validation error',
-                'errors' => "Store Not Found"
+                'message' => 'Store False'
             ], 422);
         }
         $product->delete();
-        return response()->json(['message'=>'Product deleted']);
+        if($product){
+            return response()->json(['message'=>'Product deleted']);
+        }
+        return response()->json(['message'=>'Delete product failed']);
     }
 }
