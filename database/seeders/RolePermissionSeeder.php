@@ -28,7 +28,7 @@ class RolePermissionSeeder extends Seeder
         $superAdmin = Role::firstOrCreate(['name' => 'super_admin']);
         $admin      = Role::firstOrCreate(['name' => 'admin']);
         $kasir      = Role::firstOrCreate(['name' => 'kasir']);
-        $superAdmin->syncPermissions($permissions);
+        $superAdmin->syncPermissions(['level-store','manage-store']);
         $admin->syncPermissions(['manage-user','manage-product','view-report']);
         $kasir->syncPermissions(['view-product','sell-product','view-report']);
 

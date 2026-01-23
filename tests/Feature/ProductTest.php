@@ -4,24 +4,33 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\User;
-use App\Models\Product;
-use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class ProductTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_product_only_from_user_store()
+    /** @test */
+    public function admin_can_create_product()
     {
-        $store = Store::factory()->create();
-        $user = User::factory()->create(['store_id' => $store->id]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAsUser($admin);
 
-        Product::factory()->create(['store_id' => $store->id]);
+        $this->postJson('/api/products', [
+            'name' => 'Produk Test',
+            'price' => 10000
+        ])->assertStatus(201);
+    }
 
-        $this->actingAs($user, 'api')
-            ->getJson('/api/products')
-            ->assertStatus(200)
-            ->assertJsonCount(1, 'data');
+    /** @test */
+    public function kasir_cannot_create_product()
+    {
+        $kasir = User::factory()->kasir()->create();
+        $this->actingAsUser($kasir);
+
+        $this->postJson('/api/products', [
+            'name' => 'Produk Test',
+            'price' => 10000
+        ])->assertStatus(403);
     }
 }
