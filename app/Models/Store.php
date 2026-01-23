@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 class Store extends Model
 {
     use HasFactory;    
-    protected $fillable = ['name','level'];
+    protected $fillable = ['name','level_id'];
+    public function level()
+    {
+        return $this->belongsTo(Level::class);
+    }
     public function users()
     {
         return $this->hasMany(User::class);

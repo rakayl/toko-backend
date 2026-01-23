@@ -20,9 +20,11 @@ class SaleItemController extends Controller
     public function show(Request $request, SaleItem $saleItem)
     {
         if ($saleItem->sale->store_id !== $request->user()->store_id) {
-            abort(403, 'Unauthorized');
+             return response()->json([
+                    'message' => 'Data Not Found'
+            ], 403);
         }
-
-        return $saleItem->load('product','sale');
+        return response()->json($saleItem->load('product','sale'), 201);
+       
     }
 }

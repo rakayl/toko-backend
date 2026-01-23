@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('stores', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->tinyInteger('level'); // 1 pusat, 2 cabang, 3 retail
+            $table->foreignId('level_id'); // 1 pusat, 2 cabang, 3 retail
             $table->timestamps();
         });
 

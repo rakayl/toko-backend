@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -19,16 +20,33 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'name'  => 'required',
             'price' => 'required|numeric'
         ]);
 
-        return Product::create([
-            'store_id' => $request->user()->store_id,
-            'name'     => $request->name,
-            'price'    => $request->price
-        ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+        DB::beginTransaction();
+        try {
+            $product = Product::create([
+                'store_id' => $request->user()->store_id,
+                'name'     => $request->name,
+                'price'    => $request->price
+            ]);
+            DB::commit();
+            return response()->json($product, 201);
+        } catch (Exception $exc) {
+            DB::rollBack();
+            return response()->json([
+                    'message' => 'Error',
+                    'errors' => $exc->getMessage() 
+            ], 500);
+        }
     }
 
     public function show(Product $product)
@@ -39,16 +57,45 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         if ($product->store_id !== $request->user()->store_id) {
-            abort(403);
+            return response()->json([
+                'message' => 'Validation error',
+                'errors' => "Store Not Found"
+            ], 422);
         }
-        $product->update($request->only('name','price'));
-        return $product;
+        
+        $validator = Validator::make($request->all(), [
+            'name'  => 'required',
+            'price' => 'required|numeric'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+        DB::beginTransaction();
+        try {
+           
+            $product->update($request->only('name','price'));
+            DB::commit();
+            return response()->json($product, 201);
+        } catch (Exception $exc) {
+            DB::rollBack();
+            return response()->json([
+                    'message' => 'Error',
+                    'errors' => $exc->getMessage() 
+            ], 500);
+        }
     }
 
     public function destroy(Product $product)
     {
         if ($product->store_id !== $request->user()->store_id) {
-            abort(403);
+            return response()->json([
+                'message' => 'Validation error',
+                'errors' => "Store Not Found"
+            ], 422);
         }
         $product->delete();
         return response()->json(['message'=>'Product deleted']);
